@@ -6,8 +6,10 @@ import { PlaylistDetailPage } from "./pages/PlaylistDetailPage";
 import { TagsPage } from "./pages/TagsPage";
 import { ImportPage } from "./pages/ImportPage";
 import { SongDetailPage } from "./pages/SongDetailPage";
+import { LoginPage } from "./pages/LoginPage";
 
 export const router = createBrowserRouter([
+  { path: "/login", Component: LoginPage },
   {
     path: "/",
     Component: Layout,

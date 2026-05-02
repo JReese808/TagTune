@@ -1,5 +1,5 @@
-import { Link, useLocation } from "react-router";
-import { Music2, ListMusic, Tag, Plus } from "lucide-react";
+import { Link, useLocation, useNavigate } from "react-router";
+import { Music2, ListMusic, Tag, Plus, User } from "lucide-react";
 
 interface NavItem {
   path: string;
@@ -16,10 +16,11 @@ const navItems: NavItem[] = [
 
 export function Sidebar() {
   const location = useLocation();
+  const navigate = useNavigate();
 
   return (
     <aside className="w-60 bg-black border-r border-white/10 flex flex-col">
-      <div className="p-6">
+      <div className="p-6 flex flex-col flex-1">
         <div className="flex items-center gap-2 mb-8">
           <Music2 className="w-8 h-8 text-[#1DB954]" />
           <span className="text-xl text-white">TagTune</span>
@@ -46,6 +47,18 @@ export function Sidebar() {
             );
           })}
         </nav>
+
+        <div className="flex-1" />
+      </div>
+
+      <div className="px-6 pb-6 border-t border-white/10 pt-4">
+        <button
+          onClick={() => navigate(`/login?redirect=${encodeURIComponent(location.pathname)}`)}
+          className="flex items-center gap-3 w-full px-4 py-3 rounded-lg text-[#b3b3b3] hover:text-white hover:bg-[#181818]/50 transition-colors"
+        >
+          <User className="w-5 h-5" />
+          <span>Switch Account</span>
+        </button>
       </div>
     </aside>
   );
