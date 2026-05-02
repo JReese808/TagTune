@@ -1,28 +1,36 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { Search, SlidersHorizontal, Tag as TagIcon, Trash2 } from "lucide-react";
-import { mockSongs } from "../data/mockSongs";
+import { listSongs, removeSong } from "../api/songs";
+import type { Song } from "../data/mockSongs";
 
 export function SongsPage() {
   const navigate = useNavigate();
+  const [songs, setSongs] = useState<Song[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
-  const [hoveredSongId, setHoveredSongId] = useState<string | null>(null);
+  const [hoveredSongId, setHoveredSongId] = useState<number | null>(null);
+  const [loading, setLoading] = useState(true);
 
-  const filteredSongs = mockSongs.filter((song) => {
-    const query = searchQuery.toLowerCase();
-    return (
-      song.title.toLowerCase().includes(query) ||
-      song.artist.toLowerCase().includes(query) ||
-      song.album.toLowerCase().includes(query)
-    );
-  });
+  useEffect(() => {
+    setLoading(true);
+    listSongs(searchQuery || undefined)
+      .then(setSongs)
+      .catch(console.error)
+      .finally(() => setLoading(false));
+  }, [searchQuery]);
+
+  const handleDelete = async (e: React.MouseEvent, songId: number) => {
+    e.stopPropagation();
+    await removeSong(songId).catch(console.error);
+    setSongs((prev) => prev.filter((s) => s.id !== songId));
+  };
 
   return (
     <div className="flex flex-col h-full">
       {/* Header */}
       <header className="px-8 py-6 border-b border-white/10 bg-[#121212]">
         <h1 className="text-4xl mb-6 text-white">Your Songs</h1>
-        
+
         <div className="flex gap-4 items-center">
           {/* Search Bar */}
           <div className="flex-1 max-w-md relative">
@@ -53,82 +61,83 @@ export function SongsPage() {
             <div>ARTIST</div>
             <div>ALBUM</div>
             <div>TAGS</div>
-            <div className="text-right">TIME</div>
+            <div className="text-right">YEAR</div>
           </div>
 
           {/* Table Body */}
-          <div className="space-y-1">
-            {filteredSongs.map((song) => (
-              <div
-                key={song.id}
-                className={`grid grid-cols-[2fr_1.5fr_1.5fr_1.5fr_80px] gap-4 px-4 py-3 rounded-md transition-colors cursor-pointer group ${
-                  hoveredSongId === song.id ? "bg-[#282828]" : "hover:bg-[#181818]"
-                }`}
-                onMouseEnter={() => setHoveredSongId(song.id)}
-                onMouseLeave={() => setHoveredSongId(null)}
-                onClick={() => navigate(`/song/${song.id}`)}
-              >
-                {/* Title */}
-                <div className="flex items-center">
-                  <span className="text-white truncate">{song.title}</span>
-                </div>
+          {loading ? (
+            <div className="text-center py-12 text-[#b3b3b3]">Loading...</div>
+          ) : (
+            <div className="space-y-1">
+              {songs.map((song) => (
+                <div
+                  key={song.id}
+                  className={`grid grid-cols-[2fr_1.5fr_1.5fr_1.5fr_80px] gap-4 px-4 py-3 rounded-md transition-colors cursor-pointer group ${
+                    hoveredSongId === song.id ? "bg-[#282828]" : "hover:bg-[#181818]"
+                  }`}
+                  onMouseEnter={() => setHoveredSongId(song.id)}
+                  onMouseLeave={() => setHoveredSongId(null)}
+                  onClick={() => navigate(`/song/${song.id}`)}
+                >
+                  {/* Title */}
+                  <div className="flex items-center">
+                    <span className="text-white truncate">{song.title}</span>
+                  </div>
 
-                {/* Artist */}
-                <div className="flex items-center">
-                  <span className="text-[#b3b3b3] truncate">{song.artist}</span>
-                </div>
+                  {/* Artist */}
+                  <div className="flex items-center">
+                    <span className="text-[#b3b3b3] truncate">{song.artist}</span>
+                  </div>
 
-                {/* Album */}
-                <div className="flex items-center">
-                  <span className="text-[#b3b3b3] truncate">{song.album}</span>
-                </div>
+                  {/* Album */}
+                  <div className="flex items-center">
+                    <span className="text-[#b3b3b3] truncate">{song.album ?? "—"}</span>
+                  </div>
 
-                {/* Tags */}
-                <div className="flex items-center gap-2 overflow-hidden">
-                  {song.tags.slice(0, 2).map((tag, idx) => (
-                    <span
-                      key={idx}
-                      className="px-2 py-1 bg-[#181818] text-[#b3b3b3] text-xs rounded-full border border-white/10 whitespace-nowrap"
-                    >
-                      {tag}
-                    </span>
-                  ))}
-                </div>
-
-                {/* Duration & Actions */}
-                <div className="flex items-center justify-end gap-3">
-                  {hoveredSongId === song.id ? (
-                    <>
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          // Add tag action
-                        }}
-                        className="text-[#b3b3b3] hover:text-[#1DB954] transition-colors"
-                        title="Add tag"
+                  {/* Tags */}
+                  <div className="flex items-center gap-2 overflow-hidden">
+                    {song.tags.slice(0, 2).map((tag, idx) => (
+                      <span
+                        key={idx}
+                        className="px-2 py-1 bg-[#181818] text-[#b3b3b3] text-xs rounded-full border border-white/10 whitespace-nowrap"
                       >
-                        <TagIcon className="w-4 h-4" />
-                      </button>
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          // Delete action
-                        }}
-                        className="text-[#b3b3b3] hover:text-red-500 transition-colors"
-                        title="Delete song"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </>
-                  ) : (
-                    <span className="text-[#b3b3b3]">{song.duration}</span>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
 
-          {filteredSongs.length === 0 && (
+                  {/* Year & Actions */}
+                  <div className="flex items-center justify-end gap-3">
+                    {hoveredSongId === song.id ? (
+                      <>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigate(`/song/${song.id}`);
+                          }}
+                          className="text-[#b3b3b3] hover:text-[#1DB954] transition-colors"
+                          title="Manage tags"
+                        >
+                          <TagIcon className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={(e) => handleDelete(e, song.id)}
+                          className="text-[#b3b3b3] hover:text-red-500 transition-colors"
+                          title="Delete song"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </>
+                    ) : (
+                      <span className="text-[#b3b3b3]">{song.release_yr ?? "—"}</span>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {!loading && songs.length === 0 && (
             <div className="text-center py-12 text-[#b3b3b3]">
               No songs found matching your search.
             </div>

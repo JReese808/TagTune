@@ -1,20 +1,42 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router";
-import { ArrowLeft, Tag as TagIcon, Calendar, Clock, Music2, X, Plus } from "lucide-react";
-import { mockSongs } from "../data/mockSongs";
-import { mockTags } from "../data/mockTags";
+import { ArrowLeft, Tag as TagIcon, Calendar, Music2, X, Plus } from "lucide-react";
+import { getSong, tagSong, untagSong } from "../api/songs";
+import { listTags } from "../api/tags";
+import type { Song } from "../data/mockSongs";
+import type { Tag } from "../data/mockTags";
 
 export function SongDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const song = mockSongs.find((s) => s.id === id);
-  
-  // State for managing tags
-  const [songTags, setSongTags] = useState<string[]>(song?.tags || []);
+  const [song, setSong] = useState<Song | null>(null);
+  const [allTags, setAllTags] = useState<Tag[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [notFound, setNotFound] = useState(false);
   const [isAddingTag, setIsAddingTag] = useState(false);
   const [selectedNewTag, setSelectedNewTag] = useState("");
 
-  if (!song) {
+  const songId = Number(id);
+
+  const fetchSong = () =>
+    getSong(songId)
+      .then(setSong)
+      .catch(() => setNotFound(true));
+
+  useEffect(() => {
+    if (!id) return;
+    Promise.all([fetchSong(), listTags().then(setAllTags)])
+      .catch(console.error)
+      .finally(() => setLoading(false));
+  }, [id]);
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-full text-[#b3b3b3]">Loading...</div>
+    );
+  }
+
+  if (notFound || !song) {
     return (
       <div className="flex items-center justify-center h-full">
         <div className="text-center">
@@ -31,19 +53,20 @@ export function SongDetailPage() {
     );
   }
 
-  const handleRemoveTag = (tagToRemove: string) => {
-    setSongTags(songTags.filter(tag => tag !== tagToRemove));
+  const handleRemoveTag = async (tagName: string) => {
+    await untagSong(songId, tagName).catch(console.error);
+    await fetchSong();
   };
 
-  const handleAddTag = () => {
-    if (selectedNewTag && !songTags.includes(selectedNewTag)) {
-      setSongTags([...songTags, selectedNewTag]);
-      setSelectedNewTag("");
-      setIsAddingTag(false);
-    }
+  const handleAddTag = async () => {
+    if (!selectedNewTag) return;
+    await tagSong(songId, selectedNewTag).catch(console.error);
+    await fetchSong();
+    setSelectedNewTag("");
+    setIsAddingTag(false);
   };
 
-  const availableTags = mockTags.filter(tag => !songTags.includes(tag.name));
+  const availableTags = allTags.filter((t) => !song.tags.includes(t.name));
 
   return (
     <div className="flex flex-col h-full">
@@ -74,10 +97,12 @@ export function SongDetailPage() {
               <h1 className="text-5xl text-white mb-4">{song.title}</h1>
               <div className="flex items-center gap-2 text-[#b3b3b3]">
                 <span className="text-white hover:underline cursor-pointer">{song.artist}</span>
-                <span>•</span>
-                <span className="hover:underline cursor-pointer">{song.album}</span>
-                <span>•</span>
-                <span>{song.duration}</span>
+                {song.album && (
+                  <>
+                    <span>•</span>
+                    <span className="hover:underline cursor-pointer">{song.album}</span>
+                  </>
+                )}
               </div>
             </div>
           </div>
@@ -100,9 +125,9 @@ export function SongDetailPage() {
                 <TagIcon className="w-5 h-5 text-[#1DB954]" />
                 <h3 className="text-white text-lg">Tags</h3>
               </div>
-              
+
               <div className="flex flex-wrap gap-2 mb-4">
-                {songTags.map((tag, idx) => (
+                {song.tags.map((tag, idx) => (
                   <span
                     key={idx}
                     className="group px-4 py-2 bg-[#282828] text-white rounded-full border border-white/10 hover:border-[#1DB954] transition-colors cursor-pointer flex items-center gap-2"
@@ -116,7 +141,7 @@ export function SongDetailPage() {
                     </button>
                   </span>
                 ))}
-                
+
                 {/* Add Tag Button/Dropdown */}
                 {!isAddingTag ? (
                   <button
@@ -135,7 +160,7 @@ export function SongDetailPage() {
                     >
                       <option value="">Select a tag...</option>
                       {availableTags.map((tag) => (
-                        <option key={tag.id} value={tag.name}>
+                        <option key={tag.name} value={tag.name}>
                           {tag.name}
                         </option>
                       ))}
@@ -158,7 +183,7 @@ export function SongDetailPage() {
                   </div>
                 )}
               </div>
-              
+
               <p className="text-sm text-[#b3b3b3]">
                 Add tags to organize your songs and create smart playlists
               </p>
@@ -169,16 +194,8 @@ export function SongDetailPage() {
               <h3 className="text-white text-lg mb-4">Information</h3>
               <div className="space-y-3">
                 <div className="flex items-center gap-3 text-[#b3b3b3]">
-                  <Clock className="w-5 h-5 text-[#1DB954]" />
-                  <span>Duration: {song.duration}</span>
-                </div>
-                <div className="flex items-center gap-3 text-[#b3b3b3]">
                   <Calendar className="w-5 h-5 text-[#1DB954]" />
-                  <span>Added: {new Date(song.addedAt).toLocaleDateString('en-US', { 
-                    month: 'long', 
-                    day: 'numeric', 
-                    year: 'numeric' 
-                  })}</span>
+                  <span>Release Year: {song.release_yr ?? "Unknown"}</span>
                 </div>
               </div>
             </div>
