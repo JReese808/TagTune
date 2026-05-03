@@ -1,10 +1,11 @@
 import { apiFetch } from "./client";
 import type { Song } from "../data/mockSongs";
 
-export async function listSongs(search?: string, tags?: string): Promise<Song[]> {
+export async function listSongs(search?: string, tags?: string, excludeTags?: string): Promise<Song[]> {
   const params = new URLSearchParams();
   if (search) params.set("search", search);
   if (tags) params.set("tags", tags);
+  if (excludeTags) params.set("exclude_tags", excludeTags);
   const query = params.toString() ? `?${params}` : "";
   const res = await apiFetch(`/songs${query}`);
   return res.json();

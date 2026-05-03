@@ -5,4 +5,5 @@ export interface Song {
   album: string | null;
   release_yr: number | null;
   tags: string[];
+  playlists?: { id: number; name: string }[];
 }

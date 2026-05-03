@@ -1,20 +1,26 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router";
-import { ArrowLeft, Tag as TagIcon, Calendar, Music2, X, Plus } from "lucide-react";
+import { ArrowLeft, Calendar, Check, ListMusic, Music2, Plus, Tag as TagIcon, X } from "lucide-react";
 import { getSong, tagSong, untagSong } from "../api/songs";
-import { listTags } from "../api/tags";
+import { listTags, createTag } from "../api/tags";
+import { listPlaylists, addSongToPlaylist, removeSongFromPlaylist } from "../api/playlists";
 import type { Song } from "../data/mockSongs";
 import type { Tag } from "../data/mockTags";
+import type { Playlist } from "../data/mockPlaylists";
 
 export function SongDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [song, setSong] = useState<Song | null>(null);
   const [allTags, setAllTags] = useState<Tag[]>([]);
+  const [playlists, setPlaylists] = useState<Playlist[]>([]);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [isAddingTag, setIsAddingTag] = useState(false);
   const [selectedNewTag, setSelectedNewTag] = useState("");
+  const [tagInputValue, setTagInputValue] = useState("");
+  const [showTagDropdown, setShowTagDropdown] = useState(false);
+  const [showPlaylistDropdown, setShowPlaylistDropdown] = useState(false);
 
   const songId = Number(id);
 
@@ -25,7 +31,11 @@ export function SongDetailPage() {
 
   useEffect(() => {
     if (!id) return;
-    Promise.all([fetchSong(), listTags().then(setAllTags)])
+    Promise.all([
+      fetchSong(),
+      listTags().then(setAllTags),
+      listPlaylists().then(setPlaylists),
+    ])
       .catch(console.error)
       .finally(() => setLoading(false));
   }, [id]);
@@ -60,13 +70,48 @@ export function SongDetailPage() {
 
   const handleAddTag = async () => {
     if (!selectedNewTag) return;
-    await tagSong(songId, selectedNewTag).catch(console.error);
+    let tagName = selectedNewTag;
+
+    if (tagName.startsWith("__create__:")) {
+      const newName = tagName.slice("__create__:".length);
+      try {
+        await createTag(newName);
+      } catch (err: unknown) {
+        // 400 means the tag already exists globally — safe to continue with tagSong
+        const msg = err instanceof Error ? err.message : "";
+        if (!msg.startsWith("400")) {
+          console.error(err);
+          return;
+        }
+      }
+      tagName = newName;
+    }
+
+    await tagSong(songId, tagName).catch(console.error);
     await fetchSong();
+    listTags().then(setAllTags).catch(console.error);
     setSelectedNewTag("");
+    setTagInputValue("");
     setIsAddingTag(false);
   };
 
+  const handlePlaylistToggle = async (playlistId: number) => {
+    const isInPlaylist = song.playlists?.some((p) => p.id === playlistId);
+    if (isInPlaylist) {
+      await removeSongFromPlaylist(playlistId, songId).catch(console.error);
+    } else {
+      await addSongToPlaylist(playlistId, songId).catch(console.error);
+    }
+    await fetchSong();
+  };
+
   const availableTags = allTags.filter((t) => !song.tags.includes(t.name));
+  const filteredTagSuggestions = availableTags.filter((t) =>
+    t.name.toLowerCase().includes(tagInputValue.toLowerCase())
+  );
+  const isNewTag =
+    tagInputValue.trim() !== "" &&
+    !allTags.some((t) => t.name.toLowerCase() === tagInputValue.trim().toLowerCase());
 
   return (
     <div className="flex flex-col h-full">
@@ -107,16 +152,6 @@ export function SongDetailPage() {
             </div>
           </div>
 
-          {/* Action Buttons */}
-          <div className="flex gap-4 mb-8">
-            <button className="px-8 py-3 bg-[#1DB954] text-white rounded-full hover:bg-[#1ed760] hover:scale-105 transition-all">
-              Play
-            </button>
-            <button className="px-6 py-3 bg-transparent text-white border border-white/30 rounded-full hover:border-white hover:scale-105 transition-all">
-              Add to Playlist
-            </button>
-          </div>
-
           {/* Song Details Section */}
           <div className="space-y-6">
             {/* Tags Section */}
@@ -142,10 +177,14 @@ export function SongDetailPage() {
                   </span>
                 ))}
 
-                {/* Add Tag Button/Dropdown */}
+                {/* Add Tag Button / Combobox */}
                 {!isAddingTag ? (
                   <button
-                    onClick={() => setIsAddingTag(true)}
+                    onClick={() => {
+                      setIsAddingTag(true);
+                      setTagInputValue("");
+                      setSelectedNewTag("");
+                    }}
                     className="px-4 py-2 bg-transparent text-[#1DB954] border border-[#1DB954] rounded-full hover:bg-[#1DB954] hover:text-white transition-colors flex items-center gap-1"
                   >
                     <Plus className="w-4 h-4" />
@@ -153,21 +192,53 @@ export function SongDetailPage() {
                   </button>
                 ) : (
                   <div className="flex items-center gap-2">
-                    <select
-                      value={selectedNewTag}
-                      onChange={(e) => setSelectedNewTag(e.target.value)}
-                      className="px-4 py-2 bg-[#282828] text-white border border-[#1DB954] rounded-full focus:outline-none"
-                    >
-                      <option value="">Select a tag...</option>
-                      {availableTags.map((tag) => (
-                        <option key={tag.name} value={tag.name}>
-                          {tag.name}
-                        </option>
-                      ))}
-                    </select>
+                    <div className="relative">
+                      <input
+                        autoFocus
+                        value={tagInputValue}
+                        onChange={(e) => {
+                          setTagInputValue(e.target.value);
+                          setSelectedNewTag("");
+                          setShowTagDropdown(true);
+                        }}
+                        onFocus={() => setShowTagDropdown(true)}
+                        onBlur={() => setTimeout(() => setShowTagDropdown(false), 150)}
+                        placeholder="Type a tag name..."
+                        className="px-4 py-2 bg-[#282828] text-white border border-[#1DB954] rounded-full focus:outline-none w-48"
+                      />
+                      {showTagDropdown && (filteredTagSuggestions.length > 0 || isNewTag) && (
+                        <div className="absolute top-full mt-1 left-0 w-64 bg-[#282828] border border-white/20 rounded-lg shadow-xl z-50 overflow-hidden">
+                          {filteredTagSuggestions.map((t) => (
+                            <button
+                              key={t.name}
+                              onMouseDown={() => {
+                                setSelectedNewTag(t.name);
+                                setTagInputValue(t.name);
+                                setShowTagDropdown(false);
+                              }}
+                              className="w-full text-left px-4 py-2 text-white hover:bg-[#3a3a3a] transition-colors"
+                            >
+                              {t.name}
+                            </button>
+                          ))}
+                          {isNewTag && (
+                            <button
+                              onMouseDown={() => {
+                                setSelectedNewTag(`__create__:${tagInputValue.trim()}`);
+                                setShowTagDropdown(false);
+                              }}
+                              className="w-full text-left px-4 py-2 text-[#1DB954] hover:bg-[#3a3a3a] transition-colors border-t border-white/10"
+                            >
+                              Create "{tagInputValue.trim()}"
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
                     <button
                       onClick={handleAddTag}
-                      className="px-4 py-2 bg-[#1DB954] text-white rounded-full hover:bg-[#1ed760] transition-colors"
+                      disabled={!selectedNewTag}
+                      className="px-4 py-2 bg-[#1DB954] text-white rounded-full hover:bg-[#1ed760] transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                     >
                       Add
                     </button>
@@ -175,6 +246,7 @@ export function SongDetailPage() {
                       onClick={() => {
                         setIsAddingTag(false);
                         setSelectedNewTag("");
+                        setTagInputValue("");
                       }}
                       className="px-4 py-2 bg-transparent text-[#b3b3b3] border border-white/20 rounded-full hover:text-white hover:border-white/40 transition-colors"
                     >
@@ -187,6 +259,73 @@ export function SongDetailPage() {
               <p className="text-sm text-[#b3b3b3]">
                 Add tags to organize your songs and create smart playlists
               </p>
+            </div>
+
+            {/* Playlists Section */}
+            <div className="bg-[#181818] rounded-lg p-6">
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-2">
+                  <ListMusic className="w-5 h-5 text-[#1DB954]" />
+                  <h3 className="text-white text-lg">Playlists</h3>
+                </div>
+                <div className="relative">
+                  <button
+                    onClick={() => setShowPlaylistDropdown((v) => !v)}
+                    className="flex items-center gap-1 px-4 py-2 bg-transparent text-[#1DB954] border border-[#1DB954] rounded-full hover:bg-[#1DB954] hover:text-white transition-colors text-sm"
+                  >
+                    <Plus className="w-4 h-4" />
+                    Add to Playlist
+                  </button>
+                  {showPlaylistDropdown && (
+                    <>
+                      <div
+                        className="fixed inset-0 z-40"
+                        onClick={() => setShowPlaylistDropdown(false)}
+                      />
+                      <div className="absolute top-full mt-2 right-0 w-64 bg-[#282828] border border-white/20 rounded-lg shadow-xl z-50 overflow-hidden">
+                        {playlists.length === 0 ? (
+                          <p className="px-4 py-3 text-[#b3b3b3] text-sm">No playlists yet.</p>
+                        ) : (
+                          playlists.map((pl) => {
+                            const inPlaylist = song.playlists?.some((p) => p.id === pl.id) ?? false;
+                            return (
+                              <button
+                                key={pl.id}
+                                onClick={() => handlePlaylistToggle(pl.id)}
+                                className="w-full flex items-center gap-3 px-4 py-3 hover:bg-[#3a3a3a] transition-colors text-left"
+                              >
+                                <span
+                                  className={`w-4 h-4 rounded border flex items-center justify-center flex-shrink-0 ${
+                                    inPlaylist ? "bg-[#1DB954] border-[#1DB954]" : "border-white/30"
+                                  }`}
+                                >
+                                  {inPlaylist && <Check className="w-3 h-3 text-white" />}
+                                </span>
+                                <span className="text-white text-sm truncate">{pl.name}</span>
+                              </button>
+                            );
+                          })
+                        )}
+                      </div>
+                    </>
+                  )}
+                </div>
+              </div>
+              {song.playlists && song.playlists.length > 0 ? (
+                <div className="flex flex-wrap gap-2">
+                  {song.playlists.map((pl) => (
+                    <button
+                      key={pl.id}
+                      onClick={() => navigate(`/playlist/${pl.id}`)}
+                      className="px-4 py-2 bg-[#282828] text-[#b3b3b3] text-sm rounded-full border border-white/10 hover:text-white hover:border-white/30 transition-colors"
+                    >
+                      {pl.name}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-sm text-[#b3b3b3]">Not in any playlists yet.</p>
+              )}
             </div>
 
             {/* Additional Info */}

@@ -79,7 +79,7 @@ INSERT INTO song (id, title, artist_id, album_id, release_yr) VALUES
 (17, 'Yellow',                      15, 16, 2000),
 (18, 'Walk This Way',               16, 17, 1975),
 (19, 'Black',                       17, 18, 1991),
-(20, 'Come As You Are',             5,  5,  1991),
+(20, 'Come As You Are',             5,  5,  1991)
 ON CONFLICT DO NOTHING;
 
 -- TAGS

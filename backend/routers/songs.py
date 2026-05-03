@@ -39,6 +39,12 @@ def _row_to_song(row) -> dict:
     }
 
 
+def _row_to_song_detail(song_row, playlist_rows) -> dict:
+    base = _row_to_song(song_row)
+    base["playlists"] = [{"id": r[0], "name": r[1]} for r in playlist_rows]
+    return base
+
+
 # Base SELECT used by both list_songs and get_song.
 # array_agg collects all tags for a song into a single array column so the
 # result is one row per song rather than one row per song-tag pair.
@@ -59,6 +65,7 @@ _SONG_SELECT = """
 def list_songs(
     search: Optional[str] = None,
     tags: Optional[str] = None,
+    exclude_tags: Optional[str] = None,
     user_id: int = Depends(get_current_user_id),
     db=Depends(get_db),
 ):
@@ -68,6 +75,8 @@ def list_songs(
       - search: case-insensitive substring match on title, artist, or album
       - tags: comma-separated list of tag names; returns songs with at least
               one matching tag (OR logic)
+      - exclude_tags: comma-separated list of tag names; excludes songs that
+                      carry any of these tags
     """
     query = _SONG_SELECT
     params: list = [user_id]
@@ -87,6 +96,16 @@ def list_songs(
             )
         """
         params += [user_id, tag_list]
+
+    if exclude_tags:
+        excl_list = [t.strip() for t in exclude_tags.split(",") if t.strip()]
+        query += """
+            AND ss.song_id NOT IN (
+                SELECT s_song_id FROM tags_saved_song
+                WHERE s_user_id = %s AND tag_name = ANY(%s)
+            )
+        """
+        params += [user_id, excl_list]
 
     query += " GROUP BY s.id, ar.name, al.name ORDER BY s.title"
 
@@ -117,7 +136,7 @@ def browse_songs(search: Optional[str] = None, db=Depends(get_db)):
 
 @router.get("/{song_id}")
 def get_song(song_id: int, user_id: int = Depends(get_current_user_id), db=Depends(get_db)):
-    """Return a single song from the user's library, including its tags.
+    """Return a single song from the user's library, including its tags and playlists.
 
     Returns HTTP 404 if the song is not in the user's library.
     """
@@ -125,9 +144,20 @@ def get_song(song_id: int, user_id: int = Depends(get_current_user_id), db=Depen
     with db.cursor() as cur:
         cur.execute(query, [user_id, song_id])
         row = cur.fetchone()
-    if not row:
-        raise HTTPException(status_code=404, detail="Song not found in your library")
-    return _row_to_song(row)
+        if not row:
+            raise HTTPException(status_code=404, detail="Song not found in your library")
+        cur.execute(
+            """
+            SELECT p.id, p.name
+            FROM has_song hs
+            JOIN playlist p ON p.id = hs.p_id
+            WHERE hs.song_id = %s AND p.user_id = %s
+            ORDER BY p.name
+            """,
+            (song_id, user_id),
+        )
+        playlist_rows = cur.fetchall()
+    return _row_to_song_detail(row, playlist_rows)
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)
