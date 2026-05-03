@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { Search, Plus, Check } from "lucide-react";
-import { searchAllSongs, addSong } from "../api/songs";
+import { searchAllSongs, addSong, listSongs } from "../api/songs";
 import type { Song } from "../data/mockSongs";
 
 export function ImportPage() {
@@ -9,8 +9,15 @@ export function ImportPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [results, setResults] = useState<Song[]>([]);
   const [loading, setLoading] = useState(false);
+  const [libraryIds, setLibraryIds] = useState<Set<number>>(new Set());
   const [addedIds, setAddedIds] = useState<Set<number>>(new Set());
   const [addingId, setAddingId] = useState<number | null>(null);
+
+  useEffect(() => {
+    listSongs()
+      .then((songs) => setLibraryIds(new Set(songs.map((s) => s.id))))
+      .catch(console.error);
+  }, []);
 
   useEffect(() => {
     if (!searchQuery.trim()) {
@@ -75,8 +82,10 @@ export function ImportPage() {
                 </h2>
                 <div className="space-y-2">
                   {results.map((song) => {
+                    const inLibrary = libraryIds.has(song.id);
                     const added = addedIds.has(song.id);
                     const adding = addingId === song.id;
+                    const disabled = inLibrary || added || adding;
                     return (
                       <div
                         key={song.id}
@@ -97,14 +106,16 @@ export function ImportPage() {
 
                         <button
                           onClick={() => handleAddToLibrary(song)}
-                          disabled={added || adding}
+                          disabled={disabled}
                           className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium transition-colors flex-shrink-0 ${
-                            added
+                            inLibrary || added
                               ? "bg-[#282828] text-[#1DB954] cursor-default"
                               : "bg-[#1DB954] text-black hover:bg-[#1ed760] disabled:opacity-50"
                           }`}
                         >
-                          {added ? (
+                          {inLibrary ? (
+                            <><Check className="w-3.5 h-3.5" /> In Library</>
+                          ) : added ? (
                             <><Check className="w-3.5 h-3.5" /> Added</>
                           ) : adding ? (
                             "Adding..."

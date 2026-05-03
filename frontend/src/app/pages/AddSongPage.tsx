@@ -102,10 +102,10 @@ export function AddSongPage() {
             <label className={labelClass}>Release Year <span className="text-[#b3b3b3] font-normal">(optional)</span></label>
             <input
               type="number"
-              placeholder="e.g. 2024"
+              placeholder="e.g. 1969"
               value={releaseYr}
               onChange={(e) => setReleaseYr(e.target.value)}
-              min={1900}
+              min={1000}
               max={new Date().getFullYear() + 1}
               className={inputClass}
             />
