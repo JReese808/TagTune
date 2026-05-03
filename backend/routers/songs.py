@@ -219,6 +219,10 @@ def tag_song(
             "INSERT INTO tags_saved_song (s_user_id, s_song_id, tag_name) VALUES (%s, %s, %s) ON CONFLICT DO NOTHING",
             (user_id, song_id, tag_name),
         )
+        cur.execute(
+            "INSERT INTO user_saved_tag (user_id, tag_name) VALUES (%s, %s) ON CONFLICT DO NOTHING",
+            (user_id, tag_name),
+        )
     db.commit()
     return {"message": "Tag applied"}
 

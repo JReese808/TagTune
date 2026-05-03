@@ -156,6 +156,23 @@ INSERT INTO tags_saved_song (s_user_id, s_song_id, tag_name) VALUES
 (1, 20, 'Alternative')
 ON CONFLICT DO NOTHING;
 
+-- USER SAVED TAGS
+INSERT INTO user_saved_tag (user_id, tag_name) VALUES
+(1, 'Rock'),
+(1, 'Classic Rock'),
+(1, 'Hard Rock'),
+(1, 'Alternative'),
+(1, 'Grunge'),
+(1, 'Metal'),
+(1, 'Indie Rock'),
+(1, 'Pop Rock'),
+(1, 'Arena Rock'),
+(1, 'Epic'),
+(1, 'Anthemic'),
+(1, 'Mellow'),
+(1, 'Dark')
+ON CONFLICT DO NOTHING;
+
 -- PLAYLISTS
 INSERT INTO playlist (id, name, user_id, tag_based) VALUES
 (1, 'Classic Rock Anthems', 1, TRUE),

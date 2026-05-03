@@ -62,6 +62,14 @@ CREATE TABLE IF NOT EXISTS tags_saved_song (
   FOREIGN KEY (tag_name) REFERENCES tag(name)
 );
 
+CREATE TABLE IF NOT EXISTS user_saved_tag (
+  user_id  INTEGER      NOT NULL,
+  tag_name VARCHAR(255) NOT NULL,
+  PRIMARY KEY (user_id, tag_name),
+  FOREIGN KEY (user_id)  REFERENCES "user"(id)  ON DELETE CASCADE,
+  FOREIGN KEY (tag_name) REFERENCES tag(name)   ON DELETE CASCADE
+);
+
 -- =====================================================
 -- PLAYLISTS SECTION
 -- =====================================================
@@ -108,6 +116,9 @@ CREATE INDEX idx_saved_song_song ON saved_song(song_id);
 -- Tag-based queries
 CREATE INDEX idx_tags_saved_song_user_song ON tags_saved_song(s_user_id, s_song_id);
 CREATE INDEX idx_tags_saved_song_tag ON tags_saved_song(tag_name);
+
+-- User saved tag lookups
+CREATE INDEX idx_user_saved_tag_user ON user_saved_tag(user_id);
 
 -- Playlist filtering
 CREATE INDEX idx_filtered_by_playlist ON filtered_by(p_id);
