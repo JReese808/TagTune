@@ -10,7 +10,6 @@
 1. **Clone the repository**
    ```
    git clone <repo-url>
-   cd TagTune
    ```
 
 2. **Start all services**

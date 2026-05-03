@@ -1,6 +1,6 @@
 # Environment / secrets
-.env
-.env.*
+# .env # Leave for demo
+# .env.*
 !.env.example
 
 # Python
@@ -33,5 +33,5 @@ desktop.ini
 *.swp
 *.swo
 
-# Other
+# Development
 TODO.md
