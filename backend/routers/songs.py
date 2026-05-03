@@ -95,6 +95,26 @@ def list_songs(
         return [_row_to_song(r) for r in cur.fetchall()]
 
 
+@router.get("/browse")
+def browse_songs(search: Optional[str] = None, db=Depends(get_db)):
+    """Search all songs in the global catalog regardless of user library."""
+    query = """
+        SELECT s.id, s.title, ar.name, al.name, s.release_yr, ARRAY[]::text[]
+        FROM song s
+        LEFT JOIN artist ar ON ar.id = s.artist_id
+        LEFT JOIN album al ON al.id = s.album_id
+    """
+    params: list = []
+    if search:
+        query += " WHERE (s.title ILIKE %s OR ar.name ILIKE %s OR al.name ILIKE %s)"
+        like = f"%{search}%"
+        params += [like, like, like]
+    query += " ORDER BY s.title"
+    with db.cursor() as cur:
+        cur.execute(query, params)
+        return [_row_to_song(r) for r in cur.fetchall()]
+
+
 @router.get("/{song_id}")
 def get_song(song_id: int, user_id: int = Depends(get_current_user_id), db=Depends(get_db)):
     """Return a single song from the user's library, including its tags.

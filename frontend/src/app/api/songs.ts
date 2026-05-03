@@ -10,6 +10,12 @@ export async function listSongs(search?: string, tags?: string): Promise<Song[]>
   return res.json();
 }
 
+export async function searchAllSongs(search: string): Promise<Song[]> {
+  const params = new URLSearchParams({ search });
+  const res = await apiFetch(`/songs/browse?${params}`);
+  return res.json();
+}
+
 export async function getSong(id: number): Promise<Song> {
   const res = await apiFetch(`/songs/${id}`);
   return res.json();

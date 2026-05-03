@@ -79,7 +79,7 @@ INSERT INTO song (id, title, artist_id, album_id, release_yr) VALUES
 (17, 'Yellow',                      15, 16, 2000),
 (18, 'Walk This Way',               16, 17, 1975),
 (19, 'Black',                       17, 18, 1991),
-(20, 'Come As You Are',             5,  5,  1991)
+(20, 'Come As You Are',             5,  5,  1991),
 ON CONFLICT DO NOTHING;
 
 -- TAGS
@@ -104,7 +104,7 @@ ON CONFLICT DO NOTHING;
 -- SAVED SONGS (all 20 songs saved by user id=1)
 INSERT INTO saved_song (user_id, song_id) VALUES
 (1,1),(1,2),(1,3),(1,4),(1,5),(1,6),(1,7),(1,8),(1,9),(1,10),
-(1,11),(1,12),(1,13),(1,14),(1,15),(1,16),(1,17),(1,18),(1,19),(1,20)
+(1,11),(1,12),(1,13),(1,14),(1,15),(1,16),(1,17),(1,18),(1,19)
 ON CONFLICT DO NOTHING;
 
 -- TAGS ON SAVED SONGS
@@ -151,9 +151,7 @@ INSERT INTO tags_saved_song (s_user_id, s_song_id, tag_name) VALUES
 (1, 18, 'Classic Rock'),
 (1, 18, 'Rock'),
 (1, 19, 'Grunge'),
-(1, 19, 'Alternative'),
-(1, 20, 'Grunge'),
-(1, 20, 'Alternative')
+(1, 19, 'Alternative')
 ON CONFLICT DO NOTHING;
 
 -- USER SAVED TAGS
@@ -203,12 +201,12 @@ ON CONFLICT DO NOTHING;
 -- PLAYLIST SONGS (songs matching any filter tag — OR logic)
 INSERT INTO has_song (p_id, song_id) VALUES
 (1,1),(1,2),(1,3),(1,4),(1,6),(1,13),(1,14),(1,18),
-(2,5),(2,8),(2,9),(2,10),(2,11),(2,16),(2,19),(2,20),
+(2,5),(2,8),(2,9),(2,10),(2,11),(2,16),(2,19),
 (3,4),(3,6),(3,7),(3,14),(3,15),
-(4,5),(4,8),(4,9),(4,10),(4,11),(4,12),(4,16),(4,19),(4,20),
+(4,5),(4,8),(4,9),(4,10),(4,11),(4,12),(4,16),(4,19),
 (5,12),(5,17),
 (6,1),(6,2),(6,3),(6,4),(6,5),(6,6),(6,8),(6,9),(6,10),(6,11),
-(6,13),(6,14),(6,16),(6,18),(6,19),(6,20)
+(6,13),(6,14),(6,16),(6,18),(6,19)
 ON CONFLICT DO NOTHING;
 
 -- RESET SEQUENCES so future auto-inserts don't conflict with seed IDs

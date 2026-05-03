@@ -206,6 +206,15 @@ export function LoginPage() {
           </TabsContent>
         </Tabs>
 
+        <div className="border-t border-white/10 pt-4 flex justify-center">
+          <button
+            onClick={() => navigate("/")}
+            className="text-[#1DB954] text-sm hover:underline"
+          >
+            Back to Home
+          </button>
+        </div>
+
         {currentUsername && (
           <div className="border-t border-white/10 pt-4 flex flex-col items-center gap-2">
             <p className="text-[#b3b3b3] text-sm">

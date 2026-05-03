@@ -1,5 +1,5 @@
 import { Link, useLocation, useNavigate } from "react-router";
-import { Music2, ListMusic, Tag, Plus, User } from "lucide-react";
+import { Music2, ListMusic, Tag, Library, User } from "lucide-react";
 
 interface NavItem {
   path: string;
@@ -11,7 +11,7 @@ const navItems: NavItem[] = [
   { path: "/", icon: Music2, label: "Songs" },
   { path: "/playlists", icon: ListMusic, label: "Playlists" },
   { path: "/tags", icon: Tag, label: "Tags" },
-  { path: "/import", icon: Plus, label: "Add Songs" }
+  { path: "/import", icon: Library, label: "Library" }
 ];
 
 export function Sidebar() {

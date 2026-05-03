@@ -32,3 +32,6 @@ desktop.ini
 .idea/
 *.swp
 *.swo
+
+# Other
+TODO.md
