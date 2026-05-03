@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
-import { ListMusic, Search } from "lucide-react";
+import { ListMusic, Plus, Search } from "lucide-react";
 import { listPlaylists } from "../api/playlists";
 import type { Playlist } from "../data/mockPlaylists";
 
@@ -26,6 +26,13 @@ export function PlaylistsPage() {
       <header className="px-8 py-6 border-b border-white/10 bg-[#121212]">
         <div className="flex items-center justify-between mb-6">
           <h1 className="text-4xl text-white">Your Playlists</h1>
+          <button
+            onClick={() => navigate("/playlists/new")}
+            className="px-5 py-2.5 bg-[#1DB954] text-white rounded-lg hover:bg-[#1ed760] transition-colors flex items-center gap-2"
+          >
+            <Plus className="w-4 h-4" />
+            New Playlist
+          </button>
         </div>
 
         {/* Search Bar */}

@@ -7,5 +7,7 @@ export interface Playlist {
 }
 
 export interface PlaylistDetail extends Playlist {
+  include_tags: string[];
+  exclude_tags: string[];
   songs: { id: number; title: string; artist: string; album: string | null }[];
 }

@@ -3,6 +3,7 @@ import { Layout } from "./Layout";
 import { SongsPage } from "./pages/SongsPage";
 import { PlaylistsPage } from "./pages/PlaylistsPage";
 import { PlaylistDetailPage } from "./pages/PlaylistDetailPage";
+import { CreatePlaylistPage } from "./pages/CreatePlaylistPage";
 import { TagsPage } from "./pages/TagsPage";
 import { TagDetailPage } from "./pages/TagDetailPage";
 import { ImportPage } from "./pages/ImportPage";
@@ -18,6 +19,7 @@ export const router = createBrowserRouter([
     children: [
       { index: true, Component: SongsPage },
       { path: "playlists", Component: PlaylistsPage },
+      { path: "playlists/new", Component: CreatePlaylistPage },
       { path: "playlist/:id", Component: PlaylistDetailPage },
       { path: "tags", Component: TagsPage },
       { path: "tag/:name", Component: TagDetailPage },

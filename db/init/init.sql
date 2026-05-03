@@ -85,6 +85,7 @@ CREATE TABLE IF NOT EXISTS playlist (
 CREATE TABLE IF NOT EXISTS filtered_by (
   p_id INTEGER NOT NULL,
   t_name VARCHAR(255) NOT NULL,
+  is_exclude BOOLEAN NOT NULL DEFAULT FALSE,
   PRIMARY KEY (p_id, t_name),
   FOREIGN KEY (p_id) REFERENCES playlist(id),
   FOREIGN KEY (t_name) REFERENCES tag(name)
