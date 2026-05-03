@@ -4,6 +4,7 @@ import { SongsPage } from "./pages/SongsPage";
 import { PlaylistsPage } from "./pages/PlaylistsPage";
 import { PlaylistDetailPage } from "./pages/PlaylistDetailPage";
 import { TagsPage } from "./pages/TagsPage";
+import { TagDetailPage } from "./pages/TagDetailPage";
 import { ImportPage } from "./pages/ImportPage";
 import { AddSongPage } from "./pages/AddSongPage";
 import { SongDetailPage } from "./pages/SongDetailPage";
@@ -19,6 +20,7 @@ export const router = createBrowserRouter([
       { path: "playlists", Component: PlaylistsPage },
       { path: "playlist/:id", Component: PlaylistDetailPage },
       { path: "tags", Component: TagsPage },
+      { path: "tag/:name", Component: TagDetailPage },
       { path: "import", Component: ImportPage },
       { path: "library/add", Component: AddSongPage },
       { path: "song/:id", Component: SongDetailPage }
